@@ -1,0 +1,88 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role { ADMIN, SALES, WAREHOUSE, ACCOUNTS }
+enum CustomerType { RETAIL, WHOLESALE, DISTRIBUTOR }
+enum CustomerStatus { LEAD, ACTIVE, INACTIVE }
+enum MovementType { IN, OUT }
+enum ChallanStatus { DRAFT, CONFIRMED, CANCELLED }
+
+model User {
+  id        Int             @id @default(autoincrement())
+  email     String          @unique
+  password  String
+  role      Role
+  challans  Challan[]
+  movements StockMovement[]
+}
+
+model Customer {
+  id           Int            @id @default(autoincrement())
+  customerName String
+  mobileNumber String
+  email        String         @unique
+  businessName String
+  gstNumber    String?
+  customerType CustomerType
+  address      String
+  status       CustomerStatus
+  followUpDate DateTime?
+  notes        String?
+  challans     Challan[]
+}
+
+model Product {
+  id                    Int             @id @default(autoincrement())
+  productName           String
+  sku                   String          @unique
+  category              String
+  unitPrice             Float
+  currentStock          Int
+  minStockAlertQuantity Int
+  warehouseLocation     String
+  imageUrl              String?
+  movements             StockMovement[]
+}
+
+model StockMovement {
+  id              Int          @id @default(autoincrement())
+  productId       Int
+  product         Product      @relation(fields: [productId], references: [id])
+  quantityChanged Int
+  movementType    MovementType
+  reason          String
+  createdById     Int
+  createdBy       User         @relation(fields: [createdById], references: [id])
+  timestamp       DateTime     @default(now())
+}
+
+model Challan {
+  id            Int           @id @default(autoincrement())
+  challanNumber String        @unique
+  customerId    Int
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  totalQuantity Int
+  status        ChallanStatus @default(DRAFT)
+  createdById   Int
+  createdBy     User          @relation(fields: [createdById], references: [id])
+  createdDate   DateTime      @default(now())
+  items         ChallanItem[]
+}
+
+model ChallanItem {
+  id          Int     @id @default(autoincrement())
+  challanId   Int
+  challan     Challan @relation(fields: [challanId], references: [id], onDelete: Cascade)
+  // Product Snapshot Data
+  productId   Int
+  productName String
+  sku         String
+  unitPrice   Float
+  quantity    Int
+}
